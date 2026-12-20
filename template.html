@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gujarat delivery insights</title><link rel="stylesheet" href="theme.css"><main>
+<header><small>OPERATIONS  /  JAN–JUN 2026</small><h1>Gujarat delivery insights</h1><p>Where are orders missing the 30-minute promise? · Simulated data</p></header>
+<nav><label>City<select id="city"></select></label><label>Month<select id="month"></select></label><label>Time slot<select id="slot"></select></label><button id="reset">Reset filters</button></nav>
+<div class="grid" id="cards"></div><div class="charts" id="charts"></div>
+<section><h2>Delivery performance by city</h2><table><thead><tr><th>City<th>Orders<th>Cancelled<th>Delivered<th>Late<th>Late rate<th>Avg. order</thead><tbody id="details"></tbody></table></section>
+<footer>Late rate = late deliveries ÷ delivered orders. Sales and average order value exclude cancellations. Orange bars indicate rates above 20%.</footer></main>
+<script>
+const data=DATA_HERE;
+const el=id=>document.getElementById(id), keys=['city','month','slot'];
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const rate=t=>t.delivered?100*t.late/t.delivered:0;
+const pct=t=>t.delivered?rate(t).toFixed(1)+'%':'—';
+function totals(rows){
+ const t={};
+ for(const k of ['orders','delivered','late','sales']) t[k]=rows.reduce((a,r)=>a+r[k],0);
+ return t;
+}
+function groups(rows,k){
+ return [...new Set(rows.map(r=>r[k]))].map(v=>[v,totals(rows.filter(r=>r[k]===v))]);
+}
+function render(){
+ const rows=data.filter(r=>keys.every(k=>!el(k).value||el(k).value===r[k])), t=totals(rows);
+ el('cards').innerHTML=[['Orders',t.orders.toLocaleString('en-IN')],['Delivered sales',money(t.sales)],['Late rate',pct(t)],['Cancellations',t.orders-t.delivered]].map(([k,v])=>`<article>${k}<strong>${v}</strong></article>`).join('');
+ el('charts').innerHTML=['city','month'].map(k=>`<section><h2>Late rate by ${k}</h2>`+groups(rows,k).map(([v,g])=>`<div class="row">${v}<div class="track"><div class="bar ${rate(g)>20?'warn':''}" style="width:${rate(g)}%"></div></div><b>${pct(g)}</b></div>`).join('')+'</section>').join('');
+ el('details').innerHTML=groups(rows,'city').sort((a,b)=>rate(b[1])-rate(a[1])).map(([v,g])=>'<tr>'+[v,g.orders,g.orders-g.delivered,g.delivered,g.late,pct(g),g.delivered?money(g.sales/g.delivered):'—'].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+}
+for(const k of keys){
+ el(k).add(new Option('All '+(k==='city'?'cities':k+'s'),''));
+ for(const v of new Set(data.map(r=>r[k]))) el(k).add(new Option(v,v));
+ el(k).onchange=render;
+}
+el('reset').onclick=()=>{keys.forEach(k=>el(k).value='');render()};render();
+</script></html>
